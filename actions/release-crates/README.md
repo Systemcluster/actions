@@ -41,6 +41,8 @@
 | `published` | String | JSON array containing the names of crates that were published. |
 | `tag` | String | Tag created in the GitHub repository. |
 | `version` | String | Version of the tagged crate that was published. |
+| `dry` | Boolean | Whether the release was simulated. |
+
 
 ### Permissions
 

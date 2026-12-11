@@ -44,3 +44,5 @@ outputs:
     description: Tag created in the GitHub repository.
   version:
     description: Version of the tagged crate that was published.
+  dry:
+    description: Whether the release was simulated.

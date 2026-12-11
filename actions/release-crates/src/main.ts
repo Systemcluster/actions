@@ -446,6 +446,7 @@ export const main = async (inputsOverride?: Inputs, push = true) => {
     setOutput('version', '')
   }
 
+  setOutput('dry', `${inputs.dryRun}`)
   setOutput('published', [...published_crates])
 
   if (push && published_crates.size > 0) {
