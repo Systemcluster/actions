@@ -306,14 +306,14 @@ export const publishCrate = async (
   root: string,
   env: Record<string, string>,
   push: boolean
-): Promise<boolean> => {
+): Promise<[boolean, CrateInfo | null]> => {
   const published = await getPublishedCrate(crate)
   debug(`Published info for "${crate.name}": ${stringify(published?.crate)}`)
 
   if (published) {
     if (push && published.versions.some((version) => version.num === crate.version_string)) {
       info(`Skipping crate "${crate.name}" because version "${crate.version_string}" is already published`)
-      return false
+      return [false, published]
     }
     const published_version = semver.parse(published.crate.max_version)
     if (!published_version) {
@@ -321,7 +321,7 @@ export const publishCrate = async (
     }
     if (inputs.onlyNewest && semver.lt(crate.version, published_version)) {
       info(`Skipping crate "${crate.name}" because it is not the newest version`)
-      return false
+      return [false, published]
     }
   }
 
@@ -356,7 +356,7 @@ export const publishCrate = async (
   } finally {
     endGroup()
   }
-  return true
+  return [true, published]
 }
 
 export const checkCargo = async (): Promise<boolean> => {
@@ -392,7 +392,7 @@ export const main = async (inputsOverride?: Inputs, push = true) => {
   const sorted = sortPackages(workspace)
   info(`Processing ${sorted.length} crates: ${stringify(sorted)}`)
 
-  const published_crates = new Set<string>()
+  const published_crates = new Set<[string, boolean]>()
   for (const crate_name of sorted) {
     const crate = workspace.crates.get(crate_name)!
     if (!crate.publish) {
@@ -406,7 +406,7 @@ export const main = async (inputsOverride?: Inputs, push = true) => {
     try {
       const published = await publishCrate(crate, inputs, workspace.path, env, push)
       if (published) {
-        published_crates.add(crate.name)
+        published_crates.add([crate.name, published[1]?.versions.some((version) => version.num === crate.version_string) ?? false])
       }
     } catch (_error) {
       if (push) {
@@ -417,7 +417,7 @@ export const main = async (inputsOverride?: Inputs, push = true) => {
     }
   }
 
-  if (inputs.tagCrate && published_crates.has(inputs.tagCrate)) {
+  if (inputs.tagCrate && published_crates.values().some(([crate, _]) => crate == inputs.tagCrate)) {
     const crate = workspace.crates.get(inputs.tagCrate)!
     const tag = `v${crate.version_string}`
     info(`Creating tag "${tag}" for crate "${crate.name}" version "${crate.version_string}"${push ? '' : ' (dry-run)'}`)
@@ -448,6 +448,7 @@ export const main = async (inputsOverride?: Inputs, push = true) => {
 
   setOutput('dry', `${inputs.dryRun}`)
   setOutput('published', [...published_crates])
+  setOutput('new', !published_crates.values().every(([_, existed]) => existed))
 
   if (push && published_crates.size > 0) {
     notice(`Published ${published_crates.size} crate${published_crates.size === 1 ? '' : 's'}: ${[...published_crates].join(', ')}`)

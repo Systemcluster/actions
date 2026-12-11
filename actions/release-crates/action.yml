@@ -46,3 +46,5 @@ outputs:
     description: Version of the tagged crate that was published.
   dry:
     description: Whether the release was simulated.
+  new:
+    description: Whether any crate contains a version that was not published before the action was run.

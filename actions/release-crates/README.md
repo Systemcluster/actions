@@ -42,6 +42,7 @@
 | `tag` | String | Tag created in the GitHub repository. |
 | `version` | String | Version of the tagged crate that was published. |
 | `dry` | Boolean | Whether the release was simulated. |
+| `new` | Boolean | Whether any crate contains a version that was not published before the action was run. |
 
 
 ### Permissions
